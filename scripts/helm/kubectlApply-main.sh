@@ -120,8 +120,6 @@ fi
 echo "Environment: $environment"
 
 ENV=$environment
-MICROSERVICES_DIR=$(getMicroservicesDir)
-CRONJOBS_DIR=$(getCronjobsDir)
 
 OPTIONS=" "
 if [[ $enable_debug == true ]]; then
@@ -165,21 +163,37 @@ fi
 OPTIONS=$OPTIONS" -sd"
 
 if [[ $template_microservices == true ]]; then
-  echo "Start microservices kubectl apply"  
-  for dir in "$MICROSERVICES_DIR"/*;
+  echo "Start microservices kubectl apply"
+  ALLOWED_MICROSERVICES=$(getAllowedMicroservicesForEnvironment "$ENV") || {
+    echo "Error: Unable to select microservices for environment '$ENV'." >&2
+    exit 1
+  }
+
+  if [[ -z $ALLOWED_MICROSERVICES ]]; then
+    echo "No microservices found for environment '$ENV'. Skipping microservices apply."
+  fi
+
+  for CURRENT_SVC in ${ALLOWED_MICROSERVICES//;/ }
   do
-    CURRENT_SVC=$(basename "$dir");
-    echo "Diff $CURRENT_SVC"
+    echo "Apply $CURRENT_SVC"
     sh "$SCRIPTS_FOLDER"/kubectlApply-svc-single-standalone.sh -e $ENV -m $CURRENT_SVC $OPTIONS
   done
 fi
 
 if [[ $template_jobs == true ]]; then
   echo "Start cronjobs kubectl apply"
-  for dir in "$CRONJOBS_DIR"/*;
+  ALLOWED_CRONJOBS=$(getAllowedCronjobsForEnvironment "$ENV") || {
+    echo "Error: Unable to select cronjobs for environment '$ENV'." >&2
+    exit 1
+  }
+
+  if [[ -z $ALLOWED_CRONJOBS ]]; then
+    echo "No cronjobs found for environment '$ENV'. Skipping cronjobs apply."
+  fi
+
+  for CURRENT_JOB in ${ALLOWED_CRONJOBS//;/ }
   do
-    CURRENT_JOB=$(basename "$dir");
-    echo "Diff $CURRENT_JOB"
+    echo "Apply $CURRENT_JOB"
     sh "$SCRIPTS_FOLDER"/kubectlApply-cron-single-standalone.sh -e $ENV -j $CURRENT_JOB $OPTIONS
   done
 fi
