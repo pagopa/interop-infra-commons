@@ -4,9 +4,9 @@ set -euo pipefail
 SCRIPTS_FOLDER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR=$PROJECT_DIR
 
-function getHelmUpgradeWaitOptions()
+function getHelmUpgradeOptions()
 {
-    local atomic=$1 wait=$2 version options=""
+    local atomic=$1 wait=$2 force=$3 version options=""
     if ! version=$(helm version --template '{{.Version}}'); then
         echo "Error: Cannot determine Helm version." >&2
         return 1
@@ -15,10 +15,12 @@ function getHelmUpgradeWaitOptions()
         v3.*)
             if [[ "$atomic" == true ]]; then options+=" --atomic"; fi
             if [[ "$wait" == true ]]; then options+=" --wait"; fi
+            if [[ "$force" == true ]]; then options+=" --force"; fi
             ;;
         v4.*)
             if [[ "$atomic" == true ]]; then options+=" --rollback-on-failure"; fi
             if [[ "$atomic" == true || "$wait" == true ]]; then options+=" --wait=legacy"; fi
+            if [[ "$force" == true ]]; then options+=" --force-replace"; fi
             ;;
         *) echo "Error: Unsupported Helm version '$version'; Helm 3 or 4 is required." >&2; return 1 ;;
     esac

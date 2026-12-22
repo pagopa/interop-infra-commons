@@ -196,14 +196,11 @@ ENV=$environment
 MIGRATION_VALUES=$(getMigrationValuesOptions "$ENV")
 CM_COMMON_VALUES=$(getCommonValuesOptions "$ENV")
 OPTIONS=" "
-if [[ $enable_atomic == true || $wait == true ]]; then
-  OPTIONS=$OPTIONS" $(getHelmUpgradeWaitOptions "$enable_atomic" "$wait")"
+if [[ $enable_atomic == true || $wait == true || $force == true ]]; then
+  OPTIONS=$OPTIONS" $(getHelmUpgradeOptions "$enable_atomic" "$wait" "$force")"
 fi
 if [[ $enable_debug == true ]]; then
   OPTIONS=$OPTIONS" --debug"
-fi
-if [[ $force == true ]]; then
-  OPTIONS=$OPTIONS" --force"
 fi
 if [[ $wait == true ]]; then
   OPTIONS=$OPTIONS" --timeout $timeout"
