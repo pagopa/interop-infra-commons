@@ -98,6 +98,96 @@ fi
 
 echo "Resolved chart path: $resolved_chart_path"
 
+function getHelmDiffPluginVersion()
+{
+    local version
+    if ! version=$(helm diff version); then
+        echo "Error: Helm diff is missing or cannot run. Install a compatible helm-diff plugin." >&2
+        return 1
+    fi
+    if [[ -z "$version" ]]; then
+        echo "Error: Helm diff did not report its version." >&2
+        return 1
+    fi
+    printf '%s\n' "$version"
+}
+
+function setupHelmDiffPlugin()
+{
+    local helm_version plugin_list plugin_version os arch plugin_url data_home
+    local plugin_release="3.15.16"
+    local -a install_options=()
+
+    if ! helm_version=$(helm version --template '{{.Version}}'); then
+        echo "Error: Cannot determine Helm version." >&2
+        return 1
+    fi
+    case "$helm_version" in
+        v3.*|v4.*) ;;
+        *) echo "Error: Unsupported Helm version '$helm_version'; Helm 3 or 4 is required." >&2; return 1 ;;
+    esac
+
+    if ! plugin_list=$(helm plugin list); then
+        echo "Error: Cannot list Helm plugins." >&2
+        return 1
+    fi
+    if ! awk 'NR > 1 && $1 == "diff" { found = 1 } END { exit !found }' <<< "$plugin_list"; then
+        echo "Installing helm-diff $plugin_release"
+        case "$helm_version" in
+            v3.*)
+                plugin_url="https://github.com/databus23/helm-diff"
+                install_options=(--version "v$plugin_release")
+                ;;
+            v4.*)
+                if [[ -n "${HELM_PLUGINS:-}" ]]; then
+                    if ! data_home=$(helm env HELM_DATA_HOME); then
+                        echo "Error: Cannot determine Helm data directory." >&2
+                        return 1
+                    fi
+                    if [[ "${HELM_PLUGINS%/}" != "${data_home%/}/plugins" ]]; then
+                        echo "Error: Helm 4 installs plugins under HELM_DATA_HOME/plugins, but HELM_PLUGINS points elsewhere. Align these paths before installation." >&2
+                        return 1
+                    fi
+                fi
+                case "$(uname -s)" in
+                    Linux) os=linux ;;
+                    Darwin) os=macos ;;
+                    FreeBSD) os=freebsd ;;
+                    MINGW*|MSYS*|CYGWIN*) os=windows ;;
+                    *) echo "Error: Unsupported operating system for helm-diff." >&2; return 1 ;;
+                esac
+                case "$(uname -m)" in
+                    x86_64|amd64) arch=amd64 ;;
+                    aarch64|arm64) arch=arm64 ;;
+                    armv6l) arch=armv6 ;;
+                    armv7l) arch=armv7 ;;
+                    ppc64le|s390x) arch=$(uname -m) ;;
+                    *) echo "Error: Unsupported architecture for helm-diff." >&2; return 1 ;;
+                esac
+                case "$os/$arch" in
+                    linux/amd64|linux/arm64|linux/armv6|linux/armv7|linux/ppc64le|linux/s390x|\
+                    macos/amd64|macos/arm64|freebsd/amd64|freebsd/arm64|windows/amd64|windows/arm64) ;;
+                    *) echo "Error: No helm-diff package for $os/$arch." >&2; return 1 ;;
+                esac
+                plugin_url="https://github.com/databus23/helm-diff/releases/download/v$plugin_release/helm-diff-$os-$arch.tgz"
+                install_options=(--verify)
+                if [[ -n "${HELM_DIFF_KEYRING:-}" ]]; then
+                    install_options+=(--keyring "$HELM_DIFF_KEYRING")
+                fi
+                ;;
+        esac
+        if ! helm plugin install "$plugin_url" "${install_options[@]}"; then
+            echo "Error: Failed to install helm-diff $plugin_release. For Helm 4, configure a trusted signing key in the Helm keyring or HELM_DIFF_KEYRING." >&2
+            return 1
+        fi
+    fi
+
+    if ! plugin_version=$(getHelmDiffPluginVersion); then
+        return 1
+    fi
+    echo "Helm diff plugin ready: $plugin_version"
+}
+
 function setupHelmDeps()
 {
     untar=$1
@@ -179,22 +269,7 @@ function setupHelmDeps()
 
     if [[ "$disable_plugins_install" == "false" ]]; then
         echo "-- Setting up helm diff plugin --"
-        
-        set +e
-        # Install helm diff plugin, first check if it is already installed
-        if [[ $(helm plugin list | grep -c 'diff') -eq 0 ]]; then
-            if [[ $verbose == true ]]; then
-                echo "Installing helm-diff plugin"
-            fi
-            helm plugin install https://github.com/databus23/helm-diff
-            diff_plugin_result=$?
-        else
-            if [[ $verbose == true ]]; then
-                echo "Helm-diff plugin already installed"
-            fi
-            diff_plugin_result=0
-        fi
-        set -e
+        setupHelmDiffPlugin
     fi
 
     echo "-- Helm dependencies setup ended --"
