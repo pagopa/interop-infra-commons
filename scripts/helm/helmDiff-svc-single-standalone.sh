@@ -172,8 +172,8 @@ fi
 # END - Find image version and digest
 
 set +e
-helm diff upgrade --install  "$microservice"  "$ROOT_DIR/charts/interop-eks-microservice-chart" \
-  --namespace "$ENV" --normalize-manifests --detailed-exitcode --dry-run=server --color=true \
+HELM_DIFF_COLOR=true helm diff upgrade --install  "$microservice"  "$ROOT_DIR/charts/interop-eks-microservice-chart" \
+  --namespace "$ENV" --normalize-manifests --detailed-exitcode --dry-run=server \
   $CM_COMMON_VALUES \
   -f \"$ROOT_DIR/commons/$ENV/values-microservice.compiled.yaml\" \
   -f \"$ROOT_DIR/microservices/$microservice/$ENV/values.yaml\" \

@@ -181,8 +181,8 @@ ENV=$environment
 MIGRATION_VALUES=$(getMigrationValuesOptions "$ENV")
 CM_COMMON_VALUES=$(getCommonValuesOptions "$ENV")
 OPTIONS=" "
-if [[ $enable_atomic == true ]]; then
-  OPTIONS=$OPTIONS" --atomic"
+if [[ $enable_atomic == true || $force == true ]]; then
+  OPTIONS=$OPTIONS" $(getHelmUpgradeOptions "$enable_atomic" false "$force")"
 fi
 if [[ $enable_debug == true ]]; then
   OPTIONS=$OPTIONS" --debug"
@@ -190,10 +190,6 @@ fi
 if [[ $enable_dryrun == true ]]; then
   OPTIONS=$OPTIONS" --dry-run"
 fi
-if [[ $force == true ]]; then
-  OPTIONS=$OPTIONS" --force"
-fi
-
 OUTPUT_REDIRECT=" "
 if [[ -n "$output_redirect" ]]; then
   if [[ "$output_redirect" == "null" ]]; then

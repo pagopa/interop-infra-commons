@@ -160,8 +160,8 @@ fi
 # END - Find image version and digest
 
 set +e
-helm diff upgrade --install  "$job"  "$ROOT_DIR/charts/interop-eks-cronjob-chart" \
-  --namespace "$ENV" --normalize-manifests --detailed-exitcode --dry-run=server --color=true \
+HELM_DIFF_COLOR=true helm diff upgrade --install  "$job"  "$ROOT_DIR/charts/interop-eks-cronjob-chart" \
+  --namespace "$ENV" --normalize-manifests --detailed-exitcode --dry-run=server \
   $CM_COMMON_VALUES \
   -f \"$ROOT_DIR/commons/$ENV/values-cronjob.compiled.yaml\" \
   -f \"$ROOT_DIR/jobs/$job/$ENV/values.yaml\" \
