@@ -182,7 +182,7 @@ MIGRATION_VALUES=$(getMigrationValuesOptions "$ENV")
 CM_COMMON_VALUES=$(getCommonValuesOptions "$ENV")
 OPTIONS=" "
 if [[ $enable_atomic == true ]]; then
-  OPTIONS=$OPTIONS" --atomic"
+  OPTIONS=$OPTIONS" $(getHelmAtomicOption)"
 fi
 if [[ $enable_debug == true ]]; then
   OPTIONS=$OPTIONS" --debug"

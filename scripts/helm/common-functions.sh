@@ -4,6 +4,20 @@ set -euo pipefail
 SCRIPTS_FOLDER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR=$PROJECT_DIR
 
+function getHelmAtomicOption()
+{
+    local version
+    if ! version=$(helm version --template '{{.Version}}'); then
+        echo "Error: Cannot determine Helm version." >&2
+        return 1
+    fi
+    case "$version" in
+        v3.*) echo "--atomic" ;;
+        v4.*) echo "--rollback-on-failure" ;;
+        *) echo "Error: Unsupported Helm version '$version'; Helm 3 or 4 is required." >&2; return 1 ;;
+    esac
+}
+
 function getCommonValuesOptions()
 {
     local common_values_file="$ROOT_DIR/commons/$1/values-commons.yaml"
