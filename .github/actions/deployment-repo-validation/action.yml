@@ -210,22 +210,22 @@ runs:
             WORKLOAD_VALIDATION_ERROR_FLAG=0
 
             echo "Helm Linting microservice: $MICROSERVICE_NAME"
-            LINT_OUTPUT_PATH="$(pwd)/helm-lint-${MICROSERVICE_NAME}.yaml"
             LINT_LOG_PATH="$(pwd)/helm-lint-${MICROSERVICE_NAME}.log"
             "$HELM_SCRIPTS_FOLDER"/helmLint-svc-single.sh \
               --debug $SKIP_DEP_OPT -e "$ENVIRONMENT" \
               -m "$MICROSERVICE_NAME" \
               -i "$PROJECT_DIR/commons/$ENVIRONMENT/images.yaml" \
-              --output "$LINT_OUTPUT_PATH" >"$LINT_LOG_PATH" 2>&1
+              --output console >"$LINT_LOG_PATH" 2>&1
 
             if [[ $? -ne 0 ]]; then
-              echo "Linting failed for microservice: $MICROSERVICE_NAME"
+              echo "Helm lint failed for microservice: $MICROSERVICE_NAME"
+              cat "$LINT_LOG_PATH"
               FAILED_MICROSERVICES="${FAILED_MICROSERVICES}${MICROSERVICE_NAME}(lint) "
               WORKLOAD_VALIDATION_ERROR_FLAG=1
               HELM_LINT_ERROR_FLAG=1
               printf '::group::Helm lint: %s' "$MICROSERVICE_NAME" >> "$HELM_LINT_REPORT_PATH"
               printf '%s\n' "" >> "$HELM_LINT_REPORT_PATH"
-              sanitize_log_paths "$LINT_LOG_PATH" "$LINT_OUTPUT_PATH" "$WORKLOAD_PATH" >> "$HELM_LINT_REPORT_PATH"
+              cat "$LINT_LOG_PATH" >> "$HELM_LINT_REPORT_PATH"
               printf '%s\n' "" >> "$HELM_LINT_REPORT_PATH"
               printf '::endgroup::\n' >> "$HELM_LINT_REPORT_PATH"
               echo "::endgroup::\n"
@@ -267,7 +267,8 @@ runs:
               LINTER_EXIT_CODE=$?
 
               if [[ $LINTER_EXIT_CODE -ne 0 ]]; then
-                echo "Linting failed for microservice: $MICROSERVICE_NAME"
+                echo "Kube-linter failed for microservice: $MICROSERVICE_NAME"
+                sanitize_log_paths "$KUBE_LINTER_LOG_PATH" "$TEMPLATE_OUTPUT_PATH" "$WORKLOAD_PATH"
                 FAILED_MICROSERVICES="${FAILED_MICROSERVICES}${MICROSERVICE_NAME}(lint) "
                 WORKLOAD_VALIDATION_ERROR_FLAG=1
                 printf '::group::Kube-linter: %s' "$MICROSERVICE_NAME" >> "$KUBE_LINT_REPORT_PATH"
@@ -444,22 +445,22 @@ runs:
             WORKLOAD_VALIDATION_ERROR_FLAG=0
 
             echo "Helm Linting cronjob: $CRONJOB_NAME"
-            LINT_OUTPUT_PATH="$(pwd)/helm-lint-${CRONJOB_NAME}.yaml"
             LINT_LOG_PATH="$(pwd)/helm-lint-${CRONJOB_NAME}.log"
             "$HELM_SCRIPTS_FOLDER"/helmLint-cron-single.sh \
               --debug $SKIP_DEP_OPT -e "$ENVIRONMENT" \
               -j "$CRONJOB_NAME" \
               -i "$PROJECT_DIR/commons/$ENVIRONMENT/images.yaml" \
-              --output "$LINT_OUTPUT_PATH" >"$LINT_LOG_PATH" 2>&1
+              --output console >"$LINT_LOG_PATH" 2>&1
 
             if [[ $? -ne 0 ]]; then
-              echo "Linting failed for cronjob: $CRONJOB_NAME"
+              echo "Helm lint failed for cronjob: $CRONJOB_NAME"
+              cat "$LINT_LOG_PATH"
               FAILED_CRONJOBS="${FAILED_CRONJOBS}${CRONJOB_NAME}(lint) "
               WORKLOAD_VALIDATION_ERROR_FLAG=1
               HELM_LINT_ERROR_FLAG=1
               printf '::group::Helm lint: %s' "$CRONJOB_NAME" >> "$HELM_LINT_REPORT_PATH"
               printf '%s\n' "" >> "$HELM_LINT_REPORT_PATH"
-              sanitize_log_paths "$LINT_LOG_PATH" "$LINT_OUTPUT_PATH" "$WORKLOAD_PATH" >> "$HELM_LINT_REPORT_PATH"
+              cat "$LINT_LOG_PATH" >> "$HELM_LINT_REPORT_PATH"
               printf '::endgroup::\n' >> "$HELM_LINT_REPORT_PATH"
               echo "::endgroup::\n"
               continue
@@ -499,7 +500,8 @@ runs:
               LINTER_EXIT_CODE=$?
 
               if [[ $LINTER_EXIT_CODE -ne 0 ]]; then
-                echo "Linting failed for cronjob: $CRONJOB_NAME"
+                echo "Kube-linter failed for cronjob: $CRONJOB_NAME"
+                sanitize_log_paths "$KUBE_LINTER_LOG_PATH" "$TEMPLATE_OUTPUT_PATH" "$WORKLOAD_PATH"
                 FAILED_CRONJOBS="${FAILED_CRONJOBS}${CRONJOB_NAME}(lint) "
                 WORKLOAD_VALIDATION_ERROR_FLAG=1
                 printf '::group::Kube-linter: %s' "$CRONJOB_NAME" >> "$KUBE_LINT_REPORT_PATH"
